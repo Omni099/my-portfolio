@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>R. Parikh — Computer Science & Commerce (Finance)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        surface: {
+                            light: '#FAFAFA',
+                            dark: '#0A0A0A'
+                        },
+                        card: {
+                            light: '#FFFFFF',
+                            dark: '#121212'
+                        },
+                        border: {
+                            light: '#E5E5E5',
+                            dark: '#262626'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Refined minimalist motion & interactive micro-interactions */
+        :root {
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Scroll-triggered reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.65s var(--ease-out-expo), transform 0.65s var(--ease-out-expo);
+            will-change: opacity, transform;
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Project card cursor spotlight & subtle lift */
+        .spotlight-card {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s var(--ease-spring), border-color 0.3s ease, box-shadow 0.35s var(--ease-spring);
+        }
+        .spotlight-card:hover {
+            transform: translateY(-3px);
+        }
+        .spotlight-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(
+                420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(115, 115, 115, 0.08),
+                transparent 65%
+            );
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .dark .spotlight-card::before {
+            background: radial-gradient(
+                420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                rgba(255, 255, 255, 0.06),
+                transparent 65%
+            );
+        }
+        .spotlight-card:hover::before {
+            opacity: 1;
+        }
+
+        /* Animated underline draw on links */
+        .link-underline {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .link-underline::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -2px;
+            width: 100%;
+            height: 1px;
+            background-color: currentColor;
+            transform: scaleX(0);
+            transform-origin: right center;
+            transition: transform 0.32s var(--ease-out-expo);
+        }
+        .link-underline:hover::after {
+            transform: scaleX(1);
+            transform-origin: left center;
+        }
+
+        /* Diagonal arrow micro-interaction */
+        .arrow-nudge {
+            transition: transform 0.28s var(--ease-spring);
+        }
+        .group:hover .arrow-nudge,
+        a:hover .arrow-nudge {
+            transform: translate(2px, -2px);
+        }
+
+        /* Tactile button press */
+        .btn-tactile {
+            transition: transform 0.25s var(--ease-spring), background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+        }
+        .btn-tactile:hover {
+            transform: translateY(-1px);
+        }
+        .btn-tactile:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        /* Category filter fade animation */
+        @keyframes cardFilterIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .filter-animate {
+            animation: cardFilterIn 0.4s var(--ease-out-expo) both;
+        }
+
+        /* Respect reduced motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            .reveal {
+                opacity: 1 !important;
+                transform: none !important;
+                transition: none !important;
+            }
+            .spotlight-card,
+            .btn-tactile,
+            .arrow-nudge,
+            .link-underline::after,
+            .filter-animate {
+                transition: none !important;
+                animation: none !important;
+                transform: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-surface-light text-neutral-900 dark:bg-surface-dark dark:text-neutral-100 font-sans antialiased transition-colors duration-200 selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-neutral-900">
+
+    <!-- Delicate 2px Top Scroll Progress Hairline -->
+    <div class="fixed top-0 left-0 right-0 h-[2px] z-50 pointer-events-none bg-transparent">
+        <div id="scroll-progress" class="h-full w-full bg-neutral-900 dark:bg-white origin-left scale-x-0 transition-transform duration-75 ease-out"></div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Compact Sticky Utility Bar -->
+    <nav class="sticky top-0 z-30 backdrop-blur-md bg-surface-light/85 dark:bg-surface-dark/85 border-b border-border-light dark:border-border-dark">
+        <div class="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-6 text-xs font-mono text-neutral-600 dark:text-neutral-400">
+                <a href="#projects" class="link-underline hover:text-neutral-900 dark:hover:text-white transition-colors">01. Projects</a>
+                <a href="#experience" class="link-underline hover:text-neutral-900 dark:hover:text-white transition-colors">02. Experience</a>
+                <a href="#education" class="link-underline hover:text-neutral-900 dark:hover:text-white transition-colors hidden sm:inline-flex">03. Education & Skills</a>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Toggle Edit Mode Button -->
+                <button onclick="toggleEditorModal()" class="btn-tactile inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark hover:bg-neutral-100 dark:hover:bg-neutral-800" title="Customize portfolio content">
+                    <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                    <span>Customize</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button onclick="toggleTheme()" aria-label="Toggle Dark Mode" class="btn-tactile p-1.5 rounded-md border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Crisp Minimalist Identity Header (No Bio / No LinkedIn Fluff) -->
+    <header class="max-w-4xl mx-auto px-6 pt-12 pb-10 border-b border-border-light dark:border-border-dark">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div class="reveal" style="transition-delay: 0ms;">
+                <h1 id="hero-name" class="text-3xl sm:text-4xl font-semibold tracking-tight text-neutral-900 dark:text-white">
+                    Aarav Parikh
+                </h1>
+                <p id="hero-tagline" class="mt-1.5 font-mono text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+                    B.Com (Finance) / B.Sc (Computer Science) — 3rd Year
+                </p>
+            </div>
+
+            <!-- Direct Action & Profile Links -->
+            <div class="reveal flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:text-sm font-medium text-neutral-700 dark:text-neutral-300" style="transition-delay: 80ms;">
+                <a id="link-github" href="https://github.com" target="_blank" rel="noopener noreferrer" class="link-underline gap-1.5 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                    <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                    <span>GitHub</span>
+                </a>
+                <a id="link-linkedin" href="https://linkedin.com" target="_blank" rel="noopener noreferrer" class="link-underline gap-1.5 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                    <i data-lucide="linkedin" class="w-3.5 h-3.5"></i>
+                    <span>LinkedIn</span>
+                </a>
+                <button onclick="copyEmail()" class="link-underline gap-1.5 hover:text-neutral-900 dark:hover:text-white transition-colors cursor-pointer">
+                    <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                    <span id="hero-email-text">Email</span>
+                </button>
+                <a id="link-resume" href="#" onclick="handleResumeClick(event)" class="link-underline gap-1 hover:text-neutral-900 dark:hover:text-white transition-colors">
+                    <span>Resume</span>
+                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 arrow-nudge"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-4xl mx-auto px-6 divide-y divide-border-light dark:divide-border-dark">
+
+        <!-- 1. FEATURED PROJECTS SECTION (Immediately at the top) -->
+        <section id="projects" class="py-12 sm:py-16">
+            <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+                <div>
+                    <h2 class="text-xs font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400 mb-1.5">01 / Selected Work</h2>
+                    <h3 class="text-2xl font-semibold tracking-tight">Projects</h3>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div id="project-filters" class="flex flex-wrap gap-1.5">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- Projects Grid -->
+            <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- 2. EXPERIENCE & LEADERSHIP SECTION -->
+        <section id="experience" class="py-14 sm:py-18">
+            <div class="reveal mb-8">
+                <h2 class="text-xs font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400 mb-1.5">02 / Background</h2>
+                <h3 class="text-2xl font-semibold tracking-tight">Experience</h3>
+            </div>
+
+            <div id="experience-list" class="space-y-8 border-l border-border-light dark:border-border-dark ml-2 pl-6 sm:pl-8">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- 3. EDUCATION & TECHNICAL SKILLS SECTION -->
+        <section id="education" class="py-14 sm:py-18">
+            <div class="reveal mb-8">
+                <h2 class="text-xs font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400 mb-1.5">03 / Capabilities</h2>
+                <h3 class="text-2xl font-semibold tracking-tight">Education & Technical Skills</h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                <!-- Left Column: Education -->
+                <div class="reveal md:col-span-5">
+                    <div class="p-6 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark space-y-4">
+                        <div class="inline-flex p-2.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+                            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p id="edu-period" class="text-xs font-mono text-neutral-500 dark:text-neutral-400">2024 — Present (3rd Year)</p>
+                            <h4 id="edu-degree" class="text-base font-semibold mt-1">Bachelor of Commerce (Finance) & Bachelor of Computer Science</h4>
+                            <p id="edu-school" class="text-sm text-neutral-600 dark:text-neutral-400 mt-1">University of New South Wales (UNSW)</p>
+                        </div>
+                        <div class="pt-3 border-t border-border-light dark:border-border-dark">
+                            <p class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wider mb-2">Relevant Coursework</p>
+                            <p id="edu-courses" class="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                                Data Structures & Algorithms, Operating Systems, Computer Networks, Corporate Finance, Investments & Portfolio Management, Econometrics.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Categorized Skills -->
+                <div id="skills-container" class="md:col-span-7 space-y-6">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-border-light dark:border-border-dark py-8 mt-6">
+        <div class="max-w-4xl mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
+            <div class="flex items-center gap-4">
+                <p id="footer-copyright">© 2026 Aarav Parikh.</p>
+                <span>•</span>
+                <button onclick="copyEmail()" class="link-underline hover:text-neutral-900 dark:hover:text-white transition-colors">
+                    Copy Email
+                </button>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="toggleEditorModal()" class="link-underline hover:text-neutral-900 dark:hover:text-white transition-colors">
+                    Edit Content / Export HTML
+                </button>
+                <button onclick="resetToDefaults()" class="hover:text-red-600 dark:hover:text-red-400 transition-colors">
+                    Reset Demo Data
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- INTERACTIVE CONTENT EDITOR MODAL / DRAWER                             -->
+    <!-- ===================================================================== -->
+    <div id="editor-modal" class="fixed inset-0 z-50 hidden">
+        <!-- Backdrop -->
+        <div onclick="toggleEditorModal()" class="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"></div>
+
+        <!-- Drawer Panel -->
+        <div class="fixed inset-y-0 right-0 w-full max-w-2xl bg-surface-light dark:bg-surface-dark border-l border-border-light dark:border-border-dark shadow-2xl flex flex-col z-10">
+
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-border-light dark:border-border-dark flex items-center justify-between bg-card-light dark:bg-card-dark">
+                <div>
+                    <h2 class="text-base font-semibold">Portfolio Content Manager</h2>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400">Changes save automatically to browser storage. Export to update GitHub.</p>
+                </div>
+                <button onclick="toggleEditorModal()" class="p-2 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Editor Navigation Tabs -->
+            <div class="px-6 pt-3 border-b border-border-light dark:border-border-dark flex gap-4 text-xs font-medium bg-card-light dark:bg-card-dark overflow-x-auto">
+                <button onclick="switchEditorTab('profile')" id="tab-btn-profile" class="editor-tab pb-3 border-b-2 border-neutral-900 dark:border-white text-neutral-900 dark:text-white whitespace-nowrap">Profile & Edu</button>
+                <button onclick="switchEditorTab('projects')" id="tab-btn-projects" class="editor-tab pb-3 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap">Projects</button>
+                <button onclick="switchEditorTab('experience')" id="tab-btn-experience" class="editor-tab pb-3 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap">Experience</button>
+                <button onclick="switchEditorTab('skills')" id="tab-btn-skills" class="editor-tab pb-3 border-b-2 border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white whitespace-nowrap">Skills</button>
+                <button onclick="switchEditorTab('export')" id="tab-btn-export" class="editor-tab pb-3 border-b-2 border-transparent text-emerald-600 dark:text-emerald-400 whitespace-nowrap flex items-center gap-1">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export for GitHub
+                </button>
+            </div>
+
+            <!-- Editor Body -->
+            <div class="flex-1 overflow-y-auto p-6 space-y-6">
+
+                <!-- TAB 1: PROFILE & EDUCATION -->
+                <div id="tab-profile" class="editor-pane space-y-5">
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Full Name</label>
+                        <input type="text" id="edit-name" oninput="updateProfileField('name', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Degree / Subtitle Line</label>
+                        <input type="text" id="edit-tagline" oninput="updateProfileField('tagline', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium mb-1">Email Address</label>
+                            <input type="email" id="edit-email" oninput="updateProfileField('email', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium mb-1">Resume Link (URL or PDF path)</label>
+                            <input type="text" id="edit-resume" oninput="updateProfileField('resume', this.value)" placeholder="e.g., ./resume.pdf" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium mb-1">GitHub URL</label>
+                            <input type="url" id="edit-github" oninput="updateProfileField('github', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium mb-1">LinkedIn URL</label>
+                            <input type="url" id="edit-linkedin" oninput="updateProfileField('linkedin', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                        </div>
+                    </div>
+
+                    <hr class="border-border-light dark:border-border-dark">
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-neutral-500">Education Details</h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium mb-1">University</label>
+                            <input type="text" id="edit-edu-school" oninput="updateEduField('school', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium mb-1">Years / Stage</label>
+                            <input type="text" id="edit-edu-period" oninput="updateEduField('period', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Degree Title</label>
+                        <input type="text" id="edit-edu-degree" oninput="updateEduField('degree', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1">Relevant Coursework</label>
+                        <textarea rows="2" id="edit-edu-courses" oninput="updateEduField('courses', this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark"></textarea>
+                    </div>
+                </div>
+
+                <!-- TAB 2: PROJECTS MANAGER -->
+                <div id="tab-projects" class="editor-pane hidden space-y-6">
+                    <!-- Add New Project Form -->
+                    <form onsubmit="addNewProject(event)" class="p-4 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark space-y-3">
+                        <h4 class="text-xs font-mono uppercase tracking-wider text-neutral-500">+ Add New Project</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <input type="text" id="new-proj-title" required placeholder="Project Title" class="sm:col-span-2 px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                            <input type="text" id="new-proj-year" required placeholder="Year (e.g. 2026)" value="2026" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <select id="new-proj-category" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                                <option value="Tech / Security">Tech / Security</option>
+                                <option value="Finance / Quant">Finance / Quant</option>
+                                <option value="Systems">Systems</option>
+                            </select>
+                            <input type="text" id="new-proj-tags" required placeholder="Tech stack (comma separated: Python, React)" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                        </div>
+                        <textarea id="new-proj-desc" required rows="2" placeholder="Concise impact-focused description..." class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark"></textarea>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="url" id="new-proj-github" placeholder="GitHub Repo URL (optional)" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                            <input type="url" id="new-proj-demo" placeholder="Live Demo URL (optional)" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                        </div>
+                        <button type="submit" class="btn-tactile w-full py-2 text-sm font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90">
+                            Add Project
+                        </button>
+                    </form>
+
+                    <!-- Existing Projects List -->
+                    <div class="space-y-3">
+                        <h4 class="text-xs font-mono uppercase tracking-wider text-neutral-500">Current Projects</h4>
+                        <div id="editor-projects-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: EXPERIENCE MANAGER -->
+                <div id="tab-experience" class="editor-pane hidden space-y-6">
+                    <form onsubmit="addNewExperience(event)" class="p-4 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark space-y-3">
+                        <h4 class="text-xs font-mono uppercase tracking-wider text-neutral-500">+ Add Experience / Leadership</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="new-exp-role" required placeholder="Role Title" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                            <input type="text" id="new-exp-org" required placeholder="Organization / Society" class="px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                        </div>
+                        <input type="text" id="new-exp-date" required placeholder="Date Range (e.g. Jan 2025 — Present)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                        <textarea id="new-exp-bullets" required rows="3" placeholder="Bullet points (one per line)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark"></textarea>
+                        <button type="submit" class="w-full py-2 text-sm font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 transition-opacity">
+                            Add Experience
+                        </button>
+                    </form>
+
+                    <div id="editor-experience-list" class="space-y-3"></div>
+                </div>
+
+                <!-- TAB 4: SKILLS MANAGER -->
+                <div id="tab-skills" class="editor-pane hidden space-y-5">
+                    <p class="text-xs text-neutral-500">Edit comma-separated skills for each category.</p>
+                    <div id="editor-skills-list" class="space-y-4"></div>
+                </div>
+
+                <!-- TAB 5: EXPORT FOR GITHUB -->
+                <div id="tab-export" class="editor-pane hidden space-y-5">
+                    <div class="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 space-y-2">
+                        <h4 class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">How to save your edits permanently on GitHub Pages</h4>
+                        <p class="text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
+                            Since GitHub Pages hosts static files, edits made here are saved in your browser's <code>localStorage</code>. To make them live for everyone visiting your GitHub link, download the updated <code>index.html</code> below and replace the file in your repository.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <button onclick="downloadStandaloneHTML()" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 transition-opacity">
+                            <i data-lucide="file-code" class="w-4 h-4"></i>
+                            <span>Download Updated index.html</span>
+                        </button>
+                        <button onclick="copyConfigJSON()" class="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-medium rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                            <span>Copy JSON Config</span>
+                        </button>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-mono uppercase tracking-wider text-neutral-500 mb-2">Current Configuration JSON</label>
+                        <textarea id="export-json-preview" readonly rows="10" class="w-full p-3 font-mono text-xs rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark text-neutral-600 dark:text-neutral-400"></textarea>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PORTFOLIO DATA & APPLICATION LOGIC                                    -->
+    <!-- ===================================================================== -->
+    <script id="portfolio-data-script">
+        // Default Portfolio Data (Baked into exported HTML automatically)
+        const DEFAULT_PORTFOLIO_DATA = {
+            profile: {
+                name: "Aarav Parikh",
+                tagline: "B.Com (Finance) / B.Sc (Computer Science) — 3rd Year",
+                email: "aarav.parikh@example.edu",
+                github: "https://github.com",
+                linkedin: "https://linkedin.com",
+                resume: "#"
+            },
+            education: {
+                school: "University of New South Wales (UNSW)",
+                period: "2024 — Present (3rd Year)",
+                degree: "Bachelor of Commerce (Finance) & Bachelor of Computer Science",
+                courses: "Data Structures & Algorithms, Operating Systems, Computer Networks, Corporate Finance, Investments & Portfolio Management, Econometrics."
+            },
+            projects: [
+                {
+                    id: "proj-1",
+                    title: "NetSentinel Packet & Anomaly Analyzer",
+                    year: "2026",
+                    category: "Tech / Security",
+                    description: "Real-time network traffic sniffer and intrusion detection engine built in C++ and Python. Parses raw Ethernet/IPv4/TCP headers at high throughput and flags SYN flood or port-scan heuristics.",
+                    tags: ["C++", "Python", "libpcap", "Sockets", "Linux"],
+                    github: "https://github.com",
+                    demo: ""
+                },
+                {
+                    id: "proj-2",
+                    title: "Markowitz & Black-Litterman Portfolio Engine",
+                    year: "2025",
+                    category: "Finance / Quant",
+                    description: "Quantitative asset allocation engine implementing mean-variance optimization, Monte Carlo Value-at-Risk (VaR) simulations, and interactive efficient frontier visualizations using historical ASX/S&P data.",
+                    tags: ["Python", "NumPy", "SciPy", "Pandas", "Streamlit"],
+                    github: "https://github.com",
+                    demo: "https://example.com"
+                },
+                {
+                    id: "proj-3",
+                    title: "LedgerFlow — University Society Treasury Portal",
+                    year: "2025",
+                    category: "Systems",
+                    description: "Full-stack expense reimbursement and budget tracking platform built for student societies. Automated receipt OCR parsing and multi-tier treasurer approval workflows.",
+                    tags: ["TypeScript", "React", "Node.js", "PostgreSQL", "Tailwind"],
+                    github: "https://github.com",
+                    demo: "https://example.com"
+                }
+            ],
+            experience: [
+                {
+                    id: "exp-1",
+                    role: "Technical Director",
+                    organization: "University FinTech & Quant Society",
+                    date: "Jan 2025 — Present",
+                    bullets: [
+                        "Led a team of 8 student developers building an algorithmic trading backtesting sandbox for 250+ society members.",
+                        "Organized hands-on workshops covering Python quantitative analysis, Git workflows, and API integration."
+                    ]
+                },
+                {
+                    id: "exp-2",
+                    role: "Equity Research Analyst (Tech Sector)",
+                    organization: "Student Managed Investment Fund",
+                    date: "Jul 2024 — Dec 2024",
+                    bullets: [
+                        "Built DCF valuation models and comparable company analyses for mid-cap enterprise software equities.",
+                        "Automated financial statement data extraction using Python scripts, reducing model update time by 60%."
+                    ]
+                }
+            ],
+            skills: [
+                {
+                    category: "Languages",
+                    items: ["Python", "C++", "TypeScript", "JavaScript", "SQL", "R"]
+                },
+                {
+                    category: "Frameworks & Tools",
+                    items: ["React", "Node.js", "PostgreSQL", "Linux", "Git", "Docker", "Tailwind CSS"]
+                },
+                {
+                    category: "Finance & Quantitative",
+                    items: ["Financial Modeling (DCF)", "Portfolio Optimization", "Econometrics", "NumPy / Pandas", "Bloomberg Terminal"]
+                }
+            ]
+        };
+    </script>
+
+    <script>
+        const STORAGE_KEY = 'minimalist_portfolio_v2';
+        let portfolioState = loadPortfolioState();
+        let activeProjectFilter = 'All';
+        let revealObserver = null;
+
+        // Load from localStorage or fall back to DEFAULT_PORTFOLIO_DATA
+        function loadPortfolioState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    return JSON.parse(saved);
+                }
+            } catch (e) {
+                console.warn('Could not read from localStorage:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO_DATA));
+        }
+
+        function savePortfolioState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolioState));
+            } catch (e) {
+                console.warn('Could not save to localStorage:', e);
+            }
+            renderAll();
+        }
+
+        // Scroll Progress Hairline & IntersectionObserver Staggered Reveals
+        function initScrollAnimations() {
+            // 1. Scroll progress bar
+            const progressBar = document.getElementById('scroll-progress');
+            const updateProgress = () => {
+                if (!progressBar) return;
+                const scrollTop = window.scrollY || document.documentElement.scrollTop;
+                const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const progress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
+                progressBar.style.transform = `scaleX(${progress})`;
+            };
+            window.addEventListener('scroll', updateProgress, { passive: true });
+            updateProgress();
+
+            // 2. IntersectionObserver for staggered reveal
+            if ('IntersectionObserver' in window) {
+                revealObserver = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            revealObserver.unobserve(entry.target);
+                        }
+                    });
+                }, {
+                    threshold: 0.08,
+                    rootMargin: '0px 0px -30px 0px'
+                });
+            }
+        }
+
+        function observeReveals() {
+            const targets = document.querySelectorAll('.reveal:not(.is-visible)');
+            if (!revealObserver) {
+                targets.forEach(el => el.classList.add('is-visible'));
+                return;
+            }
+            targets.forEach(el => revealObserver.observe(el));
+        }
+
+        // Interactive Cursor Spotlight Tracking on Project Cards
+        function bindCardSpotlights() {
+            document.querySelectorAll('.spotlight-card').forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+                });
+            });
+        }
+
+        // Initialize Theme
+        function initTheme() {
+            const savedTheme = localStorage.getItem('portfolio_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('portfolio_theme', isDark ? 'dark' : 'light');
+        }
+
+        // Toast Helper
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'px-4 py-2.5 rounded-lg text-xs font-medium bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-lg border border-neutral-700 dark:border-neutral-200 transition-all duration-300 transform translate-y-2 opacity-0';
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // Clipboard Copy Helper (iFrame-safe)
+        function copyTextToClipboard(text, successMsg) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Failed to copy text.');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function copyEmail() {
+            copyTextToClipboard(portfolioState.profile.email, `Copied: ${portfolioState.profile.email}`);
+        }
+
+        function handleResumeClick(e) {
+            const url = portfolioState.profile.resume;
+            if (!url || url === '#') {
+                e.preventDefault();
+                showToast('Tip: Set your Resume PDF link in "Customize"');
+            }
+        }
+
+        // Render Functions
+        function renderAll() {
+            renderProfileAndEdu();
+            renderProjects(false);
+            renderExperience();
+            renderSkills();
+            renderEditorLists();
+            lucide.createIcons();
+            observeReveals();
+            bindCardSpotlights();
+        }
+
+        function renderProfileAndEdu() {
+            const { profile, education } = portfolioState;
+            document.title = `${profile.name} — Portfolio`;
+            document.getElementById('hero-name').textContent = profile.name;
+            document.getElementById('hero-tagline').textContent = profile.tagline;
+            document.getElementById('footer-copyright').textContent = `© ${new Date().getFullYear()} ${profile.name}.`;
+
+            document.getElementById('link-github').href = profile.github || '#';
+            document.getElementById('link-linkedin').href = profile.linkedin || '#';
+            document.getElementById('link-resume').href = profile.resume || '#';
+
+            document.getElementById('edu-period').textContent = education.period;
+            document.getElementById('edu-degree').textContent = education.degree;
+            document.getElementById('edu-school').textContent = education.school;
+            document.getElementById('edu-courses').textContent = education.courses;
+        }
+
+        function renderProjects(isFilterSwitch = false) {
+            const categories = ['All', ...new Set(portfolioState.projects.map(p => p.category))];
+            const filtersContainer = document.getElementById('project-filters');
+
+            filtersContainer.innerHTML = categories.map(cat => {
+                const isActive = activeProjectFilter === cat;
+                return `
+                    <button onclick="setProjectFilter('${cat}')" class="btn-tactile px-3 py-1 text-xs font-medium rounded-md ${
+                        isActive
+                        ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow-xs'
+                        : 'text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 border border-border-light dark:border-border-dark'
+                    }">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+
+            const filtered = activeProjectFilter === 'All'
+                ? portfolioState.projects
+                : portfolioState.projects.filter(p => p.category === activeProjectFilter);
+
+            const grid = document.getElementById('projects-grid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<p class="text-sm text-neutral-500 col-span-2 py-8">No projects found in this category.</p>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map((proj, index) => {
+                const staggerDelay = Math.min(index * 70, 350);
+                const animClass = isFilterSwitch ? 'filter-animate' : 'reveal';
+                const animStyle = isFilterSwitch
+                    ? `animation-delay: ${staggerDelay}ms;`
+                    : `transition-delay: ${staggerDelay}ms;`;
+
+                return `
+                <article style="${animStyle}" class="${animClass} spotlight-card group flex flex-col justify-between p-6 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark hover:border-neutral-400 dark:hover:border-neutral-600">
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-2 text-xs font-mono text-neutral-500 dark:text-neutral-400 mb-3">
+                            <span>${escapeHTML(proj.category)}</span>
+                            <span>${escapeHTML(proj.year)}</span>
+                        </div>
+                        <h4 class="text-lg font-semibold tracking-tight group-hover:text-neutral-700 dark:group-hover:text-neutral-200 transition-colors">
+                            ${escapeHTML(proj.title)}
+                        </h4>
+                        <p class="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                            ${escapeHTML(proj.description)}
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 mt-6 pt-4 border-t border-border-light dark:border-border-dark space-y-4">
+                        <div class="flex flex-wrap gap-1.5">
+                            ${proj.tags.map(tag => `
+                                <span class="px-2 py-0.5 text-[11px] font-mono rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+                                    ${escapeHTML(tag)}
+                                </span>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex items-center gap-5 text-xs font-medium">
+                            ${proj.github ? `
+                                <a href="${escapeHTML(proj.github)}" target="_blank" rel="noopener noreferrer" class="link-underline gap-1.5 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
+                                    <i data-lucide="github" class="w-3.5 h-3.5"></i>
+                                    <span>Source</span>
+                                    <i data-lucide="arrow-up-right" class="w-3 h-3 arrow-nudge opacity-70"></i>
+                                </a>
+                            ` : ''}
+                            ${proj.demo ? `
+                                <a href="${escapeHTML(proj.demo)}" target="_blank" rel="noopener noreferrer" class="link-underline gap-1 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white">
+                                    <span>Live Demo</span>
+                                    <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 arrow-nudge"></i>
+                                </a>
+                            ` : ''}
+                        </div>
+                    </div>
+                </article>
+            `;
+            }).join('');
+        }
+
+        function setProjectFilter(category) {
+            activeProjectFilter = category;
+            renderProjects(true);
+            lucide.createIcons();
+            bindCardSpotlights();
+        }
+
+        function renderExperience() {
+            const container = document.getElementById('experience-list');
+            container.innerHTML = portfolioState.experience.map((exp, index) => `
+                <div class="reveal relative" style="transition-delay: ${index * 80}ms;">
+                    <!-- Timeline Dot -->
+                    <span class="absolute -left-[31px] sm:-left-[39px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-neutral-900 dark:border-white bg-surface-light dark:bg-surface-dark"></span>
+
+                    <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                        <h4 class="text-base font-semibold">${escapeHTML(exp.role)}</h4>
+                        <span class="text-xs font-mono text-neutral-500 dark:text-neutral-400">${escapeHTML(exp.date)}</span>
+                    </div>
+                    <p class="text-sm font-medium text-neutral-600 dark:text-neutral-400 mt-0.5">${escapeHTML(exp.organization)}</p>
+
+                    <ul class="mt-3 space-y-1.5 text-sm text-neutral-600 dark:text-neutral-400 list-disc list-outside ml-4">
+                        ${exp.bullets.map(b => `<li class="leading-relaxed">${escapeHTML(b)}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        function renderSkills() {
+            const container = document.getElementById('skills-container');
+            container.innerHTML = portfolioState.skills.map((group, index) => `
+                <div class="reveal space-y-2.5" style="transition-delay: ${index * 80}ms;">
+                    <h4 class="text-xs font-mono uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                        ${escapeHTML(group.category)}
+                    </h4>
+                    <div class="flex flex-wrap gap-2">
+                        ${group.items.map(skill => `
+                            <span class="px-3 py-1 text-xs font-medium rounded-md border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark text-neutral-800 dark:text-neutral-200 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+                                ${escapeHTML(skill)}
+                            </span>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // =====================================================================
+        // EDITOR DRAWER FUNCTIONS
+        // =====================================================================
+        function toggleEditorModal() {
+            const modal = document.getElementById('editor-modal');
+            const isHidden = modal.classList.contains('hidden');
+            if (isHidden) {
+                populateEditorInputs();
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function switchEditorTab(tabName) {
+            document.querySelectorAll('.editor-pane').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.editor-tab').forEach(btn => {
+                btn.classList.remove('border-neutral-900', 'dark:border-white', 'text-neutral-900', 'dark:text-white');
+                btn.classList.add('border-transparent', 'text-neutral-500');
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-neutral-500');
+            activeBtn.classList.add('border-neutral-900', 'dark:border-white', 'text-neutral-900', 'dark:text-white');
+
+            if (tabName === 'export') {
+                document.getElementById('export-json-preview').value = JSON.stringify(portfolioState, null, 2);
+            }
+        }
+
+        function populateEditorInputs() {
+            const { profile, education } = portfolioState;
+            document.getElementById('edit-name').value = profile.name;
+            document.getElementById('edit-tagline').value = profile.tagline;
+            document.getElementById('edit-email').value = profile.email;
+            document.getElementById('edit-resume').value = profile.resume;
+            document.getElementById('edit-github').value = profile.github;
+            document.getElementById('edit-linkedin').value = profile.linkedin;
+
+            document.getElementById('edit-edu-school').value = education.school;
+            document.getElementById('edit-edu-period').value = education.period;
+            document.getElementById('edit-edu-degree').value = education.degree;
+            document.getElementById('edit-edu-courses').value = education.courses;
+
+            renderEditorLists();
+        }
+
+        function updateProfileField(key, val) {
+            portfolioState.profile[key] = val;
+            savePortfolioState();
+        }
+
+        function updateEduField(key, val) {
+            portfolioState.education[key] = val;
+            savePortfolioState();
+        }
+
+        function renderEditorLists() {
+            // Projects list in editor
+            const projList = document.getElementById('editor-projects-list');
+            projList.innerHTML = portfolioState.projects.map((p, idx) => `
+                <div class="p-3.5 rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-semibold">${escapeHTML(p.title)} <span class="text-xs font-mono text-neutral-400">(${escapeHTML(p.year)})</span></p>
+                        <p class="text-xs text-neutral-500 mt-0.5">${escapeHTML(p.category)} • ${p.tags.join(', ')}</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="moveItem('projects', ${idx}, -1)" class="p-1.5 text-neutral-500 hover:text-neutral-900 dark:hover:text-white" title="Move Up">
+                            <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteProject('${p.id}')" class="p-1.5 text-red-500 hover:bg-red-500/10 rounded" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Experience list in editor
+            const expList = document.getElementById('editor-experience-list');
+            expList.innerHTML = portfolioState.experience.map((exp, idx) => `
+                <div class="p-3.5 rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-semibold">${escapeHTML(exp.role)}</p>
+                        <p class="text-xs text-neutral-500">${escapeHTML(exp.organization)} • ${escapeHTML(exp.date)}</p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button onclick="moveItem('experience', ${idx}, -1)" class="p-1.5 text-neutral-500 hover:text-neutral-900 dark:hover:text-white" title="Move Up">
+                            <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button onclick="deleteExperience('${exp.id}')" class="p-1.5 text-red-500 hover:bg-red-500/10 rounded" title="Delete">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Skills list in editor
+            const skillsList = document.getElementById('editor-skills-list');
+            skillsList.innerHTML = portfolioState.skills.map((group, idx) => `
+                <div class="p-4 rounded-lg border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark space-y-2">
+                    <label class="block text-xs font-mono uppercase tracking-wider text-neutral-500">${escapeHTML(group.category)}</label>
+                    <input type="text" value="${escapeHTML(group.items.join(', '))}" oninput="updateSkillGroup(${idx}, this.value)" class="w-full px-3 py-2 text-sm rounded-lg border border-border-light dark:border-border-dark bg-surface-light dark:bg-surface-dark">
+                </div>
+            `).join('');
+        }
+
+        function addNewProject(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-proj-title').value.trim();
+            const year = document.getElementById('new-proj-year').value.trim();
+            const category = document.getElementById('new-proj-category').value;
+            const tags = document.getElementById('new-proj-tags').value.split(',').map(t => t.trim()).filter(Boolean);
+            const description = document.getElementById('new-proj-desc').value.trim();
+            const github = document.getElementById('new-proj-github').value.trim();
+            const demo = document.getElementById('new-proj-demo').value.trim();
+
+            portfolioState.projects.unshift({
+                id: 'proj-' + Date.now(),
+                title,
+                year,
+                category,
+                description,
+                tags,
+                github,
+                demo
+            });
+
+            e.target.reset();
+            document.getElementById('new-proj-year').value = '2026';
+            savePortfolioState();
+            showToast('Project added!');
+        }
+
+        function deleteProject(id) {
+            portfolioState.projects = portfolioState.projects.filter(p => p.id !== id);
+            savePortfolioState();
+            showToast('Project removed.');
+        }
+
+        function addNewExperience(e) {
+            e.preventDefault();
+            const role = document.getElementById('new-exp-role').value.trim();
+            const organization = document.getElementById('new-exp-org').value.trim();
+            const date = document.getElementById('new-exp-date').value.trim();
+            const bullets = document.getElementById('new-exp-bullets').value.split('\n').map(b => b.trim()).filter(Boolean);
+
+            portfolioState.experience.unshift({
+                id: 'exp-' + Date.now(),
+                role,
+                organization,
+                date,
+                bullets
+            });
+
+            e.target.reset();
+            savePortfolioState();
+            showToast('Experience added!');
+        }
+
+        function deleteExperience(id) {
+            portfolioState.experience = portfolioState.experience.filter(exp => exp.id !== id);
+            savePortfolioState();
+            showToast('Experience removed.');
+        }
+
+        function updateSkillGroup(idx, commaString) {
+            portfolioState.skills[idx].items = commaString.split(',').map(s => s.trim()).filter(Boolean);
+            savePortfolioState();
+        }
+
+        function moveItem(arrayKey, index, direction) {
+            const arr = portfolioState[arrayKey];
+            const newIndex = index + direction;
+            if (newIndex < 0 || newIndex >= arr.length) return;
+            [arr[index], arr[newIndex]] = [arr[newIndex], arr[index]];
+            savePortfolioState();
+        }
+
+        function resetToDefaults() {
+            localStorage.removeItem(STORAGE_KEY);
+            portfolioState = JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO_DATA));
+            activeProjectFilter = 'All';
+            renderAll();
+            if (!document.getElementById('editor-modal').classList.contains('hidden')) {
+                populateEditorInputs();
+            }
+            showToast('Reset to original template data.');
+        }
+
+        // Export Standalone index.html with updated DEFAULT_PORTFOLIO_DATA baked in
+        function downloadStandaloneHTML() {
+            // Close modal before serializing DOM
+            document.getElementById('editor-modal').classList.add('hidden');
+
+            const docClone = document.documentElement.cloneNode(true);
+            // Reset reveal classes in exported HTML so scroll animations play cleanly on load
+            docClone.querySelectorAll('.reveal').forEach(el => el.classList.remove('is-visible'));
+
+            const dataScript = docClone.querySelector('#portfolio-data-script');
+            if (dataScript) {
+                dataScript.textContent = `\n        const DEFAULT_PORTFOLIO_DATA = ${JSON.stringify(portfolioState, null, 12)};\n    `;
+            }
+
+            const fullHTML = '<!DOCTYPE html>\n' + docClone.outerHTML;
+            const blob = new Blob([fullHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Downloaded updated index.html!');
+        }
+
+        function copyConfigJSON() {
+            copyTextToClipboard(JSON.stringify(portfolioState, null, 2), 'JSON config copied to clipboard!');
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Boot Application
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initScrollAnimations();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
